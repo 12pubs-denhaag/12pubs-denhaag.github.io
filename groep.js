@@ -14,7 +14,16 @@ function hier(){
   let laatste = null; stops.forEach(s => { if (visited.has(s.n)) laatste = s.n; });
   return laatste;
 }
-const kroegNaam = n => (stops.find(s => s.n === n) || {}).name || '';
+const kroegNaam = n => n === 0 ? 'Vooraf' : (stops.find(s => s.n === n) || {}).name || '';
+// kroeg 0 = foto van vóór de tocht, leeg = onderweg
+const VOORAF = { n:0, name:'Vooraf', time:'', address:'Op weg naar 19 december' };
+const stopVan = k => k === 0 ? VOORAF : (stops.find(s => s.n === k) || null);
+const plekNaam = k => k === 0 ? 'Vooraf' : k ? kroegNaam(k) : 'Onderweg';
+const plekVolg = k => k === 0 ? 0 : (k || 99);
+// een foto zonder kroeg van vóór de start telt als 'Vooraf' (groep 0)
+const fotoK = f => f.kroeg ? f.kroeg : (new Date(f.gemaakt) < START ? 0 : null);
+const fotoPlek = f => plekNaam(fotoK(f));
+const fotoVolg = f => plekVolg(fotoK(f));
 function geleden(iso){
   const m = Math.round((Date.now() - new Date(iso)) / 6e4);
   if (m < 1) return 'net nu'; if (m < 60) return `${m} min geleden`;
@@ -237,13 +246,14 @@ async function binnen(){
         <div class="ooievaarlucht" aria-hidden="true"><div class="ooievaar" id="ooievaar"><img src="img/ooievaar.webp" alt=""><div class="ov-touw"></div><div class="ov-foto"><img alt=""></div></div></div>
         <div class="fotomuur" id="fotomuur"></div>
       </div>`;
-  $g('fotoKroeg').innerHTML = `<option value="">Onderweg</option>` + stops.map(s => `<option value="${s.n}">${s.n}. ${esc(s.name)}</option>`).join('');
-  $g('fotoKroeg').value = hier() || '';
-  const ukNaam = () => { const s = stops.find(s => s.n == $g('fotoKroeg').value); document.querySelector('.uk-naam').textContent = s ? 'Foto bij ' + s.name : 'Foto maken'; $g('fotoKroeg').classList.toggle('leeg', !s); };
+  $g('fotoKroeg').innerHTML = `<option value="">${new Date() < START ? '🎄 Vooraf (voorpret)' : '🚶 Onderweg'}</option>` + stops.map(s => `<option value="${s.n}">${s.n}. ${esc(s.name)}</option>`).join('');
+  const standaardPlek = () => new Date() < START ? '' : (hier() || '');
+  $g('fotoKroeg').value = standaardPlek();
+  const ukNaam = () => { const w = $g('fotoKroeg').value, s = w === '' ? null : stopVan(+w); document.querySelector('.uk-naam').textContent = s ? 'Foto bij ' + s.name : new Date() < START ? 'Foto vooraf' : 'Foto maken'; $g('fotoKroeg').classList.toggle('leeg', !s && new Date() >= START); };
   $g('fotoKroeg').onchange = ukNaam; ukNaam(); window.groepUkNaam = ukNaam;
   $g('fotoInput').onchange = e => { const b = [...e.target.files]; e.target.value = ''; voorvertoning(b); };
   $g('fotoCamera').onchange = e => { const b = [...e.target.files]; e.target.value = ''; voorvertoning(b); };
-  window.groepFotoMaken = () => { $g('fotoKroeg').value = hier() || ''; ukNaam(); $g('fotoCamera').click(); };
+  window.groepFotoMaken = () => { $g('fotoKroeg').value = standaardPlek(); ukNaam(); $g('fotoCamera').click(); };
   renderAlles(false);
   $g('diaKnop').onclick = () => dia();
   $g('diaKiesKnop').onclick = () => diaKiezen();
@@ -427,11 +437,11 @@ function renderMuur(){
   $g('collageKnop').disabled = !G.fotos.length;
   if (!G.fotos.length){ el.innerHTML = '<p class="leeg">De waslijn is nog leeg. Hang de eerste foto op! Foute truien, volle tafels, de laatste tram: alles mag.</p>'; return; }
   const groepen = new Map();
-  G.fotos.map((f,i) => ({ f, i })).sort((a,b) => (a.f.kroeg||99) - (b.f.kroeg||99) || new Date(a.f.gemaakt) - new Date(b.f.gemaakt))
-    .forEach(x => { const k = x.f.kroeg || 0; if (!groepen.has(k)) groepen.set(k, []); groepen.get(k).push(x); });
+  G.fotos.map((f,i) => ({ f, i })).sort((a,b) => fotoVolg(a.f) - fotoVolg(b.f) || new Date(a.f.gemaakt) - new Date(b.f.gemaakt))
+    .forEach(x => { const k = fotoK(x.f) ?? 'weg'; if (!groepen.has(k)) groepen.set(k, []); groepen.get(k).push(x); });
   el.innerHTML = [...groepen].map(([k, lijst]) => {
     const n = lijst.length;
-    return `<div class="waslijn"><div class="wl-bord">${k ? `<b>${k}</b>${esc(kroegNaam(k))}` : '<b>🚶</b>Onderweg'}</div>
+    return `<div class="waslijn"><div class="wl-bord">${k === 0 ? '<b>🎄</b>Vooraf' : k === 'weg' ? '<b>🚶</b>Onderweg' : `<b>${k}</b>${esc(kroegNaam(k))}`}</div>
       <div class="wl-scroll"><div class="wl-lijn" style="--n:${n}">${lijst.map((x,j) => {
         const t = (j + .5) / n, zak = Math.round(Math.sin(Math.PI * t) * Math.min(26, 8 + n*4));
         return `<button class="wl-foto" data-i="${x.i}" style="--zak:${zak}px;--d:${((x.i*37)%9)-4}deg;--v:${(j%4)*.4}s" aria-label="Foto van ${esc(naamVan(x.f.user_id))}">
@@ -537,9 +547,9 @@ function voorvertoning(bestanden){
 }
 async function uploaden(bestanden){
   if (!bestanden.length || !G.ik) return;
-  const st = $g('uploadStatus'), kroeg = Number($g('fotoKroeg').value) || null;
+  const w = $g('fotoKroeg').value, st = $g('uploadStatus'), kroeg = w === '' ? null : Number(w);
   const scoreVoor = scoreVan(G.ik);
-  const waar = kroeg ? (stops.find(s => s.n === kroeg) || {}).name : 'Onderweg';
+  const waar = kroeg ? kroegNaam(kroeg) : new Date() < START ? 'Vooraf' : 'Onderweg';
   let gelukt = 0;
   for (const [i, b] of bestanden.entries()){
     st.textContent = `Uploaden naar ${waar}: ${i+1} van ${bestanden.length}…`;
@@ -549,7 +559,7 @@ async function uploaden(bestanden){
       const up = await G.sb.storage.from('fotos').upload(pad, blob, { contentType:'image/jpeg' });
       if (up.error) throw up.error;
       const ins = await G.sb.from('fotos').insert({ groep:G.ik.groep, kroeg, pad });
-      if (ins.error) throw ins.error;
+      if (ins.error){ await G.sb.storage.from('fotos').remove([pad]); throw ins.error; }
       gelukt++;
     } catch(e){ toast('Eén foto lukte niet. Probeer hem nog een keer.'); }
   }
@@ -568,12 +578,12 @@ async function uploaden(bestanden){
 function collage(){
   if (!G.fotos.length) return;
   const el = $g('collage');
-  const fotos = [...G.fotos].sort((a,b) => (a.kroeg||99) - (b.kroeg||99) || new Date(a.gemaakt) - new Date(b.gemaakt));
+  const fotos = [...G.fotos].sort((a,b) => fotoVolg(a) - fotoVolg(b) || new Date(a.gemaakt) - new Date(b.gemaakt));
   el.innerHTML = `<div class="collage-kop">
       <div><div class="kicker">Groep ${esc(G.ik.groep)} · 19 december 2026</div><h2>12 PUBS · de collage</h2></div>
       <div class="collage-knoppen"><button class="btn geel klein" id="collageBewaar">💾 Bewaar als afbeelding</button><button class="btn lijn klein" id="collageDicht">✕ Sluiten</button></div></div>
     <div class="collage-muur">${fotos.map((f,i) => `<figure class="cpol" style="--d:${((i*47)%11)-5}deg;animation-delay:${Math.min(i,30)*0.05}s" data-i="${G.fotos.indexOf(f)}">
-      <img src="${G.urls.get(f.pad)}" alt="" loading="lazy"><figcaption>${f.kroeg ? esc(kroegNaam(f.kroeg)) : 'Onderweg'} · ${esc(naamVan(f.user_id))}</figcaption></figure>`).join('')}</div>`;
+      <img src="${G.urls.get(f.pad)}" alt="" loading="lazy"><figcaption>${esc(fotoPlek(f))} · ${esc(naamVan(f.user_id))}</figcaption></figure>`).join('')}</div>`;
   el.hidden = false; document.body.style.overflow = 'hidden';
   const dicht = () => { el.hidden = true; document.body.style.overflow = ''; document.removeEventListener('keydown', esc_); };
   const esc_ = e => { if (e.key === 'Escape') dicht(); };
@@ -604,7 +614,7 @@ async function bewaarCollage(fotos){
     if (im){ const z = Math.min(im.width, im.height); x.drawImage(im, (im.width-z)/2, (im.height-z)/2, z, z, -T/2, -T/2, T, T); }
     else { x.fillStyle = '#ccc'; x.fillRect(-T/2, -T/2, T, T); }
     x.fillStyle = '#062b17'; x.font = '700 22px system-ui, sans-serif'; x.textAlign = 'center';
-    x.fillText(`${f.kroeg ? kroegNaam(f.kroeg) : 'Onderweg'} · ${naamVan(f.user_id)}`.slice(0, 34), 0, T/2 + 38);
+    x.fillText(`${fotoPlek(f)} · ${naamVan(f.user_id)}`.slice(0, 34), 0, T/2 + 38);
     x.restore();
   });
   const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88));
@@ -712,7 +722,7 @@ function lichtbak(i){
   const el = $g('lichtbak');
   el.innerHTML = `<div class="lb-binnen">
       <img src="${G.urls.get(f.pad) || ''}" alt="">
-      <div class="lb-onder"><div><b>${esc(naamVan(f.user_id))}</b> · ${f.kroeg ? esc(kroegNaam(f.kroeg)) : 'Onderweg'} · ${new Date(f.gemaakt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="lb-onder"><div><b>${esc(naamVan(f.user_id))}</b> · ${esc(fotoPlek(f))} · ${new Date(f.gemaakt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>
         <div class="lb-knoppen">${eigen ? '<button class="btn lijn klein" id="lbWeg">🗑️ Verwijderen</button>' : ''}<a class="btn groen klein" href="${G.urls.get(f.pad)}" download target="_blank" rel="noopener">⬇ Opslaan</a></div></div>
       <button class="lb-x" aria-label="Sluiten">×</button>
       ${i > 0 ? '<button class="lb-pijl links" aria-label="Vorige">‹</button>' : ''}
@@ -814,7 +824,7 @@ const LIED = (() => {
 const DIA_MAX = 60, DIA_FOTO = 3.2, DIA_COLLAGE = 3.8, DIA_KROEG = 2, DIA_TITEL = 3.5, DIA_EINDE = 4.5, COLLAGE_MAX = 6;
 function diaPlan(volg){
   // per kroeg groeperen (volg is al gesorteerd op kroeg en tijd)
-  const groepen = []; volg.forEach(f => { const k = f.kroeg || 99; const gr = groepen[groepen.length-1]; if (gr && gr.k === k) gr.f.push(f); else groepen.push({ k, f:[f] }); });
+  const groepen = []; volg.forEach(f => { const k = fotoVolg(f); const gr = groepen[groepen.length-1]; if (gr && gr.k === k) gr.f.push(f); else groepen.push({ k, f:[f] }); });
   const vast = DIA_TITEL + DIA_EINDE;
   // past het met halte-bordjes? anders zetten we de kroegnaam bóven de foto's
   let bordjes = vast + groepen.length * (DIA_KROEG + DIA_FOTO) <= DIA_MAX;
@@ -829,7 +839,7 @@ function diaPlan(volg){
   }
   const dias = [{ soort:'titel', duur:DIA_TITEL }];
   groepen.forEach((gr, j) => {
-    const s = stops.find(s => s.n === gr.k) || null;
+    const s = stopVan(gr.k === 99 ? null : gr.k);
     if (bordjes) dias.push({ soort:'kroeg', s, duur:DIA_KROEG });
     let fotos = gr.f;
     // gelijke stapels: liever 10 × 2 foto's dan afwisselend 1 en 2
@@ -871,21 +881,21 @@ function dia(){
       <div class="haltebord">
         <div class="hb-lijn"><b>12</b> Kroegenlijn</div>
         <div class="hb-kicker">Volgende halte</div>
-        <div class="hb-nr">${d.s ? d.s.n : '🚶'}</div>
+        <div class="hb-nr">${d.s ? (d.s.n || '🎄') : '🚶'}</div>
         <h2>${d.s ? esc(d.s.name) : 'Onderweg'}</h2>
-        <p>${d.s ? `${d.s.time} uur · ${esc(d.s.address)}` : 'Tussen de kroegen door'}</p>
+        <p>${d.s ? `${d.s.time ? d.s.time + ' uur · ' : ''}${esc(d.s.address)}` : 'Tussen de kroegen door'}</p>
       </div>
       <div class="proostjes">${'🍺🍻🥂🍺🍻'.match(/./gu).map((e,k) => `<span style="left:${12+k*18}%;animation-delay:${0.3+k*0.15}s">${e}</span>`).join('')}</div>`;
     else if (d.soort === 'foto' && d.fs.length > 1){
-      const kop = `<div class="col-kop">📍 ${d.s ? `${d.s.n}. ${esc(d.s.name)}` : 'Onderweg'}</div>`;
+      const kop = `<div class="col-kop">📍 ${d.s ? `${d.s.n ? d.s.n + '. ' : '🎄 '}${esc(d.s.name)}` : 'Onderweg'}</div>`;
       html = `${kop}<div class="dia-collage n${d.fs.length}">${d.fs.map((f, k) => `<figure class="polaroid mini" style="--draai:${((i*7+k*37)%9)-4}deg;animation-delay:${k*0.18}s">
           <div class="pol-foto"><img src="${G.urls.get(f.pad)}" alt=""></div><figcaption>${esc(naamVan(f.user_id))}</figcaption></figure>`).join('')}</div>`;
     }
     else if (d.soort === 'foto'){
       const f = d.fs[0], draai = ((i*37)%9) - 4, over = overgangen[stijl++ % overgangen.length];
-      html = `${d.kop ? `<div class="col-kop">📍 ${d.s ? `${d.s.n}. ${esc(d.s.name)}` : 'Onderweg'}</div>` : ''}<figure class="polaroid ${over}" style="--draai:${draai}deg">
+      html = `${d.kop ? `<div class="col-kop">📍 ${d.s ? `${d.s.n ? d.s.n + '. ' : '🎄 '}${esc(d.s.name)}` : 'Onderweg'}</div>` : ''}<figure class="polaroid ${over}" style="--draai:${draai}deg">
           <div class="pol-foto"><img src="${G.urls.get(f.pad)}" alt=""></div>
-          <figcaption>${avatarVan(G.leden.find(l => l.id === f.user_id))} ${esc(naamVan(f.user_id))}${f.kroeg ? ` · ${esc(kroegNaam(f.kroeg))}` : ''}</figcaption>
+          <figcaption>${avatarVan(G.leden.find(l => l.id === f.user_id))} ${esc(naamVan(f.user_id))}${fotoK(f) != null ? ` · ${esc(fotoPlek(f))}` : ''}</figcaption>
         </figure>`;
     }
     else html = `<div class="dia-einde">
@@ -930,11 +940,11 @@ start();
 const DIA_UIT = '12pubs-dia-uit';
 const diaUit = () => { try { return new Set(JSON.parse(localStorage.getItem(DIA_UIT) || '[]')); } catch(e) { return new Set(); } };
 const diaFotos = () => { const uit = diaUit(); return [...G.fotos].filter(f => !uit.has(f.id))
-  .sort((a,b) => (a.kroeg||99) - (b.kroeg||99) || new Date(a.gemaakt) - new Date(b.gemaakt)); };
+  .sort((a,b) => fotoVolg(a) - fotoVolg(b) || new Date(a.gemaakt) - new Date(b.gemaakt)); };
 
 function diaKiezen(){
   const el = $g('collage'); const uit = diaUit();
-  const volg = [...G.fotos].sort((a,b) => (a.kroeg||99) - (b.kroeg||99) || new Date(a.gemaakt) - new Date(b.gemaakt));
+  const volg = [...G.fotos].sort((a,b) => fotoVolg(a) - fotoVolg(b) || new Date(a.gemaakt) - new Date(b.gemaakt));
   const teken = () => {
     const gekozen = volg.filter(f => !uit.has(f.id)), aan = gekozen.length;
     const plan = gekozen.length ? diaPlan(gekozen) : [];
@@ -949,7 +959,7 @@ function diaKiezen(){
         <button class="btn lijn klein" data-dk="dicht">✕ Klaar</button></div></div>
       <div class="dk-grid">${volg.map(f => `<button class="dk-foto${uit.has(f.id) ? ' uit' : inBeeld.has(f.id) ? '' : ' past-niet'}" data-id="${f.id}" aria-pressed="${!uit.has(f.id)}">
         <img src="${G.urls.get(f.pad) || ''}" alt="" loading="lazy"><i>${uit.has(f.id) ? '✕' : inBeeld.has(f.id) ? '✓' : '⏱'}</i>
-        <span>${f.kroeg ? f.kroeg + '. ' + esc(kroegNaam(f.kroeg)) : 'Onderweg'} · ${esc(naamVan(f.user_id))}</span></button>`).join('')}</div>`;
+        <span>${f.kroeg ? f.kroeg + '. ' + esc(kroegNaam(f.kroeg)) : esc(plekNaam(f.kroeg))} · ${esc(naamVan(f.user_id))}</span></button>`).join('')}</div>`;
     el.querySelectorAll('.dk-foto').forEach(b => b.onclick = () => { const id = isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id; uit.has(id) ? uit.delete(id) : uit.add(id); bewaar(); teken(); });
     el.querySelector('[data-dk=alles]').onclick = () => { if (aan === volg.length) volg.forEach(f => uit.add(f.id)); else uit.clear(); bewaar(); teken(); };
     el.querySelector('[data-dk=speel]').onclick = () => { el.hidden = true; dia(); };
@@ -1014,7 +1024,7 @@ async function maakVideoEcht(ac, audio){
   const cover = (im, dx, dy, dw, dh, zoom = 1) => { const r = Math.max(dw/im.width, dh/im.height) * zoom, sw = dw/r, sh = dh/r; x.drawImage(im, (im.width-sw)/2, (im.height-sh)/2, sw, sh, dx, dy, dw, dh); };
 
   const kroegKop = d => {
-    const naam = d.s ? `${d.s.n}. ${d.s.name}` : 'Onderweg';
+    const naam = d.s ? `${d.s.n ? d.s.n + '. ' : ''}${d.s.name}` : 'Onderweg';
     x.font = F(800, 54); let n = naam; while (x.measureText(n).width > W - 260) n = n.slice(0,-1);
     const bw = x.measureText(n).width + 120;
     x.fillStyle = '#ffd200'; x.strokeStyle = '#009b48'; x.lineWidth = 10; x.beginPath(); x.roundRect(W/2 - bw/2, 140, bw, 100, 50); x.fill(); x.stroke();
@@ -1040,9 +1050,9 @@ async function maakVideoEcht(ac, audio){
       x.fillStyle = '#fff'; x.font = F(800, 52); x.textAlign = 'center'; x.fillText('12', -bw/2 + 100, 98);
       x.fillStyle = '#06331d'; x.textAlign = 'left'; x.font = F(800, 44); x.fillText('Kroegenlijn', -bw/2 + 185, 96);
       x.textAlign = 'center'; x.font = F(700, 38); x.fillText('VOLGENDE HALTE', 0, 190);
-      x.font = F(800, 150); x.fillText(d.s ? String(d.s.n) : '🚶', 0, 350);
+      x.font = F(800, 150); x.fillText(d.s ? (d.s.n ? String(d.s.n) : '🎄') : '🚶', 0, 350);
       x.font = F(800, 64); let n = d.s ? d.s.name : 'Onderweg'; while (x.measureText(n).width > bw - 80) n = n.slice(0,-1); x.fillText(n, 0, 440);
-      x.font = F(600, 36); x.fillText(d.s ? `${d.s.time} uur · ${d.s.address}` : 'Tussen de kroegen door', 0, 500);
+      x.font = F(600, 36); x.fillText(d.s ? `${d.s.time ? d.s.time + ' uur · ' : ''}${d.s.address}` : 'Tussen de kroegen door', 0, 500);
       x.restore();
     } else if (d.soort === 'foto' && d.fs.length > 1){
       groen(); sneeuw(t);
@@ -1070,7 +1080,7 @@ async function maakVideoEcht(ac, audio){
       x.fillStyle = '#fffdf5'; x.fillRect(-T/2 - 36, -T/2 - 36, T + 72, T + 200); x.shadowColor = 'transparent';
       if (d.im){ x.save(); x.beginPath(); x.rect(-T/2, -T/2, T, T); x.clip(); cover(d.im, -T/2, -T/2, T, T, 1 + p * .08); x.restore(); }
       x.fillStyle = '#062b17'; x.font = F(800, 48); x.textAlign = 'center';
-      let cap = naamVan(d.f.user_id) + (d.f.kroeg ? ' · ' + kroegNaam(d.f.kroeg) : ''); while (x.measureText(cap).width > T) cap = cap.slice(0,-1);
+      let cap = naamVan(d.f.user_id) + (fotoK(d.f) != null ? ' · ' + fotoPlek(d.f) : ''); while (x.measureText(cap).width > T) cap = cap.slice(0,-1);
       x.fillText(cap, 0, T/2 + 110);
       x.restore();
       if (d.kop) kroegKop(d);

@@ -68,11 +68,23 @@ const oordeelAantal = l => Object.values(extraVan(l).oordeel || {}).filter(o => 
 const oordeelPunten = l => oordeelAantal(l) * OORDEEL_PUNTEN;
 const INVUL_PUNTEN = 50;
 const invulPunten = l => extraVan(l).voorspeld ? INVUL_PUNTEN : 0;
-window.bonusVan = l => quizPunten(l) + bingoPunten(l) + oordeelPunten(l) + invulPunten(l) + (voorspelPunten.get(l.id) || 0);
+const FOTO_PUNTEN = 25, FOTO_MAX = 10, FOTO_VOORAF = 1;   // 1 foto vooraf om in te komen + max 10 op de dag = max 275 punten
+window.FOTO_PUNTEN = FOTO_PUNTEN;
+const dagFotos = l => (G.fotos || []).filter(f => f.user_id === l.id && new Date(f.gemaakt) >= START);
+const fotoAantal = l => {
+  const alle = (G.fotos || []).filter(f => f.user_id === l.id).length, dag = dagFotos(l).length;
+  return Math.min(alle - dag, FOTO_VOORAF) + Math.min(dag, FOTO_MAX);
+};
+
+
+const fotoPunten = l => fotoAantal(l) * FOTO_PUNTEN;
+window.FOTO_MAX = FOTO_MAX;
+window.bonusVan = l => quizPunten(l) + bingoPunten(l) + oordeelPunten(l) + invulPunten(l) + fotoPunten(l) + (voorspelPunten.get(l.id) || 0);
 window.bonusDetail = l => ({
   quizGoed:QUIZ.filter(x => (extraVan(l).quiz || {})[x.dag] === x.g).length, quiz:quizPunten(l),
   bingoLijnen:bingoLijnen(l), bingoVol:(extraVan(l).bingo || []).length === 16, bingo:bingoPunten(l),
   oordelen:oordeelAantal(l), oordeel:oordeelPunten(l),
+  fotos:fotoAantal(l), foto:fotoPunten(l),
   ingevuld:invulPunten(l), voorspel:voorspelPunten.get(l.id) || 0, voorspelKlaar:naAfloop()
 });
 window.eigenBonus = () => G && G.ik ? window.bonusVan(G.ik) : 0;
@@ -113,6 +125,7 @@ const zoScoor = () => `<ul class="zo-scoor">
   <li><span>🔮</span><span>Voorspellingen raak<small>Na afloop zie je wie het goed had</small></span><b>tot +350</b></li>
   <li><span>🎯</span><span>Kroegbingo op de avond<small>Per volle rij, en extra voor een volle kaart</small></span><b>+100 / +300</b></li>
   <li><span>🍻</span><span>Kroeg beoordeeld voor volgend jaar<small>1 tot 5 biertjes, per kroeg</small></span><b>+25</b></li>
+  <li><span>📸</span><span>Foto op de waslijn<small>1 foto vooraf om in te komen, op de dag zelf max 10</small></span><b>+25</b></li>
   <li><span>🍺</span><span>Elke kroeg afgevinkt<small>Bij elke 3e kroeg krijg je 250 bonus</small></span><b>+100</b></li>
 </ul>`;
 function renderThuis(){
@@ -168,6 +181,7 @@ function renderActies(){
   el.innerHTML = `<div class="kicker">📋 Jouw actiepunten</div>${a.length
     ? `<div class="vp-taken">${a.map(x => `<button class="vp-taak" data-actie="${x.tab}">${x.ico} ${x.tekst}</button>`).join('')}</div>`
     : '<p class="actie-klaar">✅ Alles gedaan. Proost!</p>'}`;
+  el.querySelectorAll('[data-tab-ga]').forEach(b => b.onclick = () => { tab = b.dataset.tabGa; try { sessionStorage.setItem('12pubs-vp-tab', tab); } catch(e) {} naarView('voorpret'); });
   el.querySelectorAll('[data-actie]').forEach(b => b.onclick = () => {
     if (b.dataset.actie === 'beoordelen') return window.beoordeelAlles();
     tab = b.dataset.actie; try { sessionStorage.setItem('12pubs-vp-tab', tab); } catch(e) {} naarView('voorpret');
