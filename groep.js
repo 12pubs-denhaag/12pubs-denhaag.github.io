@@ -333,6 +333,7 @@ function puntenDetail(l){
     ${b ? regel('📅', `Quiz: ${b.quizGoed} goed × 50`, b.quiz, !b.quiz) : ''}
     ${b ? regel('🎯', `Bingo: ${b.bingoLijnen} ${b.bingoLijnen === 1 ? 'rij' : 'rijen'}${b.bingoVol ? ' + volle kaart' : ''}`, b.bingo, !b.bingo) : ''}
     ${b ? regel('🍻', `Kroegen beoordeeld: ${b.oordelen} × 25`, b.oordeel, !b.oordeel) : ''}
+    ${b ? regel('📸', `Foto's: ${b.fotos} × ${window.FOTO_PUNTEN || 25} <small>(1 vooraf + max 10 op de dag)</small>`, b.foto, !b.foto) : ''}
     ${b ? regel('✍️', 'Voorspelling ingevuld', b.ingevuld, !b.ingevuld) : ''}
     ${b ? regel('🔮', 'Voorspellingen raak', b.voorspelKlaar ? b.voorspel : 'na afloop', !b.voorspel) : ''}
     <li class="totaal"><span>⭐</span><span>Totaal</span><b>${scoreVan(l)}</b></li></ul>
@@ -405,7 +406,7 @@ async function laadFotos(){
   const oud = G.fotoIds;
   G.fotos = data; G.fotoIds = new Set(data.map(f => f.id));
   await zorgVoorUrls(data.map(f => f.pad));
-  renderMuur(); renderDetail();
+  renderMuur(); renderDetail(); renderKlassement(); window.dispatchEvent(new Event('groepdata'));
   // nieuwe foto van een ander? Dan komt er een ooievaar langs om hem te brengen
   const nieuw = oud ? data.find(f => !oud.has(f.id) && f.user_id !== G.ik.id) : null;
   if (nieuw){ setTimeout(() => ooievaar(nieuw), 400); toast(`Een ooievaar brengt een nieuwe foto van ${naamVan(nieuw.user_id)}!`); }
@@ -537,6 +538,7 @@ function voorvertoning(bestanden){
 async function uploaden(bestanden){
   if (!bestanden.length || !G.ik) return;
   const st = $g('uploadStatus'), kroeg = Number($g('fotoKroeg').value) || null;
+  const scoreVoor = scoreVan(G.ik);
   const waar = kroeg ? (stops.find(s => s.n === kroeg) || {}).name : 'Onderweg';
   let gelukt = 0;
   for (const [i, b] of bestanden.entries()){
@@ -553,7 +555,12 @@ async function uploaden(bestanden){
   }
   st.textContent = '';
   if (gelukt) toast(gelukt === 1 ? `📸 Foto hangt bij ${waar}!` : `📸 ${gelukt} foto's hangen bij ${waar}!`);
-  laadFotos();
+  await laadFotos();
+  if (gelukt && scoreVan(G.ik) > scoreVoor){
+    const extra = { ...(G.ik.extra || {}), punt:new Date().toISOString() };
+    const { error } = await G.sb.from('deelnemers').update({ extra }).eq('id', G.ik.id);
+    if (!error) G.ik.extra = extra;
+  }
 }
 
 /* ---------- lichtbak ---------- */
