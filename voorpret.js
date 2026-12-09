@@ -128,7 +128,7 @@ function renderThuis(){
       <div class="vp-knoppen"><button class="btn geel" data-ga="groep">🍻 Doe mee</button><button class="btn lijn" data-deel>📣 Deel met vrienden</button></div></div></div>`;
   } else {
     const score = window.groepScore || (() => 0);
-    const lijst = [...G.leden].sort((a,b) => score(b) - score(a));
+    const lijst = window.groepKlassement ? window.groepKlassement() : [...G.leden].sort((a,b) => score(b) - score(a));
     const plek = lijst.findIndex(l => l.id === G.ik.id) + 1;
     const top = lijst.slice(0, 3);
     if (plek > 3) top.push(G.ik);

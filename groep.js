@@ -33,6 +33,7 @@ window.puntStempel = (voor, extraNa, rijNa = {}) => {
   return scoreVan(na) > scoreVan(voor) ? { ...extraNa, punt:new Date().toISOString() } : extraNa;
 };
 window.groepScore = scoreVan;
+window.groepKlassement = () => [...G.leden].sort(opScore);   // één volgorde voor overal
 window.groepHerteken = () => renderKlassement();
 window.groepDia = () => dia();
 
