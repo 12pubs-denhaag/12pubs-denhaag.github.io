@@ -78,7 +78,7 @@ window.bonusDetail = l => ({
 window.eigenBonus = () => G && G.ik ? window.bonusVan(G.ik) : 0;
 
 async function zetExtra(patch){
-  const nieuw = { ...extraVan(G.ik), ...patch };
+  const nieuw = window.puntStempel ? window.puntStempel(G.ik, { ...extraVan(G.ik), ...patch }) : { ...extraVan(G.ik), ...patch };
   G.ik.extra = nieuw;
   const me = G.leden.find(l => l.id === G.ik.id); if (me) me.extra = nieuw;
   render(); renderAlles(false); window.groepHerteken && window.groepHerteken();

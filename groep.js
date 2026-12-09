@@ -24,7 +24,14 @@ function geleden(iso){
 const totaalVan = l => new Date() < START ? 0 : Math.min(12, (l.kroegen||[]).length + (l.inhaal||0));
 // totale score = kroegpunten + bonus uit de voorpret (quiz, bingo, voorspellingen)
 const scoreVan = l => punten(totaalVan(l)) + (window.bonusVan ? window.bonusVan(l) : 0);
-const opScore = (a,b) => scoreVan(b) - scoreVan(a) || totaalVan(b) - totaalVan(a) || new Date(a.bijgewerkt) - new Date(b.bijgewerkt);
+// gelijke stand? Wie die stand het eerst bereikte, staat bovenaan (extra.punt = moment van de laatste puntenstijging)
+const puntTijd = l => { const t = Date.parse((l.extra || {}).punt); return isNaN(t) ? 0 : t; };   // zonder stempel = punten van vóór deze regel, dus eerder
+const opScore = (a,b) => scoreVan(b) - scoreVan(a) || totaalVan(b) - totaalVan(a) || puntTijd(a) - puntTijd(b) || String(a.naam).localeCompare(String(b.naam), 'nl');
+// zet het tijdstempel als de score van een deelnemer omhoog gaat
+window.puntStempel = (voor, extraNa, rijNa = {}) => {
+  const na = { ...voor, ...rijNa, extra:extraNa };
+  return scoreVan(na) > scoreVan(voor) ? { ...extraNa, punt:new Date().toISOString() } : extraNa;
+};
 window.groepScore = scoreVan;
 window.groepHerteken = () => renderKlassement();
 window.groepDia = () => dia();
@@ -361,6 +368,7 @@ function sync(){
   syncTimer = setTimeout(async () => {
     if (!G.ik) return;
     const rij = { kroegen:[...visited].sort((a,b)=>a-b), inhaal, huidige:hier(), bijgewerkt:new Date().toISOString() };
+    const ex = window.puntStempel(G.ik, G.ik.extra || {}, rij); if (ex !== (G.ik.extra || {})) rij.extra = ex;
     const { error } = await G.sb.from('deelnemers').update(rij).eq('id', G.ik.id);
     if (!error){ Object.assign(G.ik, rij); const me = G.leden.find(l => l.id === G.ik.id); if (me) Object.assign(me, rij); renderKlassement(); renderAlles(false); }
     if ($g('fotoKroeg') && rij.huidige) { $g('fotoKroeg').value = rij.huidige; window.groepUkNaam && window.groepUkNaam(); }
@@ -635,7 +643,8 @@ document.addEventListener('click', async e => {
     const mijn = ((G.ik.extra || {}).oordeel || {})[n] || {};
     const s = concept[n]?.s ?? mijn.s, t = blok.querySelector('textarea').value.trim().slice(0,140);
     if (!s){ toast('Geef eerst 1 tot 5 biertjes.'); return; }
-    const extra = { ...(G.ik.extra || {}) }; extra.oordeel = { ...(extra.oordeel || {}), [n]:{ s, t } };
+    let extra = { ...(G.ik.extra || {}) }; extra.oordeel = { ...(extra.oordeel || {}), [n]:{ s, t } };
+    extra = window.puntStempel(G.ik, extra);
     const { error } = await G.sb.from('deelnemers').update({ extra }).eq('id', G.ik.id);
     if (error){ toast('Dat lukte niet. Heb je internet?'); return; }
     G.ik.extra = extra; delete concept[n]; document.activeElement?.blur();
