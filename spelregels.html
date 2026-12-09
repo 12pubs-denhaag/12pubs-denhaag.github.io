@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>12 Pubs Den Haag · Spelregels</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--geel:#ffd200;--geel-zacht:#fff3b0;--groen:#009b48;--groen-donker:#0b4d2c;--groen-nacht:#06331d;--groen-licht:#d9f2e3;--rood:#d8342b;--wit:#fffdf5;--inkt:#10251a;--muted:#4d6457;--display:'Bricolage Grotesque',system-ui,sans-serif}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ccc}
+body{font-family:Inter,system-ui,sans-serif;color:var(--inkt);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.blad{width:210mm;height:297mm;margin:0 auto;background:var(--wit);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media print{html,body{background:none}.blad{margin:0}}
+
+/* kop */
+.kop{background:radial-gradient(120% 90% at 70% 0%,#0f6b3c 0,var(--groen-nacht) 70%);color:#fff;padding:8mm 12mm 5mm;position:relative;display:grid;grid-template-columns:1fr 30mm;gap:6mm;align-items:center}
+.vlag{position:absolute;left:0;right:0;top:0;height:3mm;display:flex}.vlag span{flex:1}.vlag span:first-child{background:var(--geel)}.vlag span:last-child{background:var(--groen)}
+.sneeuw{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.35) 1px,transparent 1.6px);background-size:11mm 11mm,7mm 7mm;background-position:0 0,3mm 4mm;opacity:.5;pointer-events:none}
+.kop>div:not(.vlag):not(.sneeuw){position:relative}
+.topline{font-family:var(--display);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--geel);font-size:9.5pt}
+.kop h1{font-family:var(--display);font-weight:800;font-size:50pt;line-height:.9;color:var(--geel);text-shadow:0 2.2mm 0 var(--groen);margin:1.5mm 0 2.5mm;letter-spacing:-.01em}
+.kop h1 small{display:block;font-size:13pt;color:#fff;text-shadow:none;letter-spacing:0;font-weight:700;margin-bottom:1.5mm}
+.datum{display:inline-block;background:var(--geel);color:var(--groen-nacht);font-family:var(--display);font-weight:800;font-size:13pt;padding:1.6mm 5mm;border-radius:99px;box-shadow:0 0 0 1mm var(--groen)}
+.kop p{margin-top:2.5mm;font-size:9.4pt;line-height:1.45;color:#e8f5ec;max-width:120mm}
+.kop p b{color:var(--geel)}
+.qr{display:block;text-decoration:none;background:#fff;border-radius:4mm;padding:3mm;text-align:center;box-shadow:0 0 0 1.2mm var(--geel)}
+.qr img{width:100%;display:block}
+.qr em{display:block;font-style:normal;font-family:var(--display);font-weight:800;font-size:9pt;background:var(--geel);color:var(--groen-nacht);border-radius:1.5mm;margin-top:1.2mm;padding:.6mm 0}
+.qr .open{display:block;margin-top:1.2mm;background:var(--groen);color:#fff;font-family:var(--display);font-weight:800;font-size:9.5pt;border-radius:1.5mm;padding:1mm 0;box-shadow:0 .6mm 0 var(--groen-nacht)}
+.qr span{display:block;font-family:var(--display);font-weight:800;font-size:8.5pt;color:var(--groen-nacht);margin-top:1.5mm;line-height:1.15}
+.mascotte{position:absolute;right:44mm;bottom:0;height:40mm}
+
+/* inhoud */
+.inhoud{flex:1;padding:4mm 11mm 4mm;display:grid;grid-template-columns:1fr 1fr;gap:3.5mm 5mm;align-content:start}
+h2{font-family:var(--display);font-weight:800;font-size:13.5pt;color:var(--groen-nacht);margin-bottom:2mm;display:flex;align-items:center;gap:2mm}
+h2 .nr{display:grid;place-items:center;width:7mm;height:7mm;border-radius:2mm;background:var(--groen);color:#fff;font-size:11pt}
+.kaart{background:#fff;border:.6mm solid #cfe3d6;border-radius:4mm;padding:3.2mm 4mm}
+.kaart.geel{background:linear-gradient(135deg,#fffdf5,#fff6c9);border-color:var(--geel)}
+
+ol.stappen{list-style:none;display:grid;gap:1.6mm;counter-reset:s}
+ol.stappen li{display:grid;grid-template-columns:7mm 1fr;gap:2mm;font-size:8.8pt;line-height:1.32}
+ol.stappen li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:6.5mm;height:6.5mm;border-radius:50%;background:var(--geel);color:var(--groen-nacht);font-family:var(--display);font-weight:800;font-size:10pt;box-shadow:0 0 0 .5mm var(--groen-nacht)}
+ol.stappen b{color:var(--groen-donker)}
+
+table.punten{width:100%;border-collapse:collapse;font-size:8.8pt}
+.punten td{padding:1.05mm 0;border-bottom:.3mm dashed #d9c76b;vertical-align:top}
+.code{background:var(--geel);color:var(--groen-nacht)!important;padding:.2mm 1.6mm;border-radius:1.2mm;font-family:var(--display);letter-spacing:.06em;box-shadow:0 0 0 .4mm var(--groen-nacht)}
+.punten tr:last-child td{border-bottom:0}
+.punten td:first-child{width:7mm;font-size:12pt}
+.punten small{display:block;color:var(--muted);font-size:8pt;margin-top:.3mm}
+.punten td.p{text-align:right;font-family:var(--display);font-weight:800;color:var(--groen);white-space:nowrap;font-size:11pt}
+
+/* route */
+.route{grid-column:1/-1}
+.lijn{display:grid;grid-template-columns:repeat(6,1fr);gap:3mm 2mm;position:relative;padding-top:1mm}
+.stop{position:relative;text-align:center;font-size:8pt;line-height:1.2}
+.stop::before{content:'';position:absolute;top:3.4mm;left:-1mm;right:-1mm;height:1.6mm;background:var(--groen);z-index:0}
+.stop:nth-child(6n+1)::before{left:50%}.stop:nth-child(6n)::before{right:50%}
+.stop i{position:relative;z-index:1;display:grid;place-items:center;margin:0 auto 1.3mm;width:8.4mm;height:8.4mm;border-radius:50%;background:#fff;border:1.2mm solid var(--groen);font-style:normal;font-family:var(--display);font-weight:800;font-size:10pt;color:var(--groen-nacht)}
+.stop.ster i{background:var(--geel);border-color:var(--groen-nacht)}
+.stop b{display:block;font-family:var(--display);font-weight:800;font-size:9pt;color:var(--groen-nacht)}
+.stop span{color:var(--muted)}
+.route-noot{font-size:8.3pt;color:var(--muted);margin-top:2.5mm}
+.route-noot b{color:var(--groen-donker)}
+
+ul.regels{list-style:none;display:grid;gap:1.4mm;font-size:8.8pt;line-height:1.32}
+ul.regels li{display:grid;grid-template-columns:6mm 1fr;gap:1.5mm}
+ul.regels b{color:var(--groen-donker)}
+.degradatie{margin-top:2.5mm;border-top:.7mm dashed var(--rood);padding-top:1.6mm;font-size:8.5pt;color:var(--rood);font-weight:700;text-align:center}
+
+/* voet */
+.voet{margin-top:auto;background:var(--groen-nacht);color:#fff;padding:3.5mm 12mm;display:flex;justify-content:space-between;align-items:center;font-size:9pt}
+.voet b{font-family:var(--display);font-weight:800;font-size:15pt;color:var(--geel)}
+.voet span{color:#cfe8d9}
+.inlink{color:var(--groen);font-weight:800;text-decoration:underline;text-underline-offset:.6mm}
+.voet a.link{color:var(--geel);font-weight:700;font-size:10.5pt;text-decoration:underline;text-underline-offset:.8mm}
+</style>
+</head>
+<body>
+<div class="blad">
+  <header class="kop">
+    <div class="vlag"><span></span><span></span></div>
+    <div class="sneeuw"></div>
+    <div>
+      <div class="topline">Den Haag ✦ Foute kersttrui tocht ✦ 2026</div>
+      <h1><small>De spelregels, effûh op een rijtje</small>12 PUBS</h1>
+      <div class="datum">🎄 Zâhterdag 19 december · 15.00 uur</div>
+      <p>Trek je foutste kersttrùi an. <b>12 kroegûh</b>, één avond in de Hofstad, van Chinatown tot de Denneweg. Wie de meeste punten pakt, is de <b>Piekbaas van de Hofstad</b>.</p>
+    </div>
+    <a class="qr" href="https://12pubs-denhaag.github.io/"><img src="img/qr.svg" alt="QR-code naar de site"><span>Scan de code</span><b class="open">👉 Of tik: OPEN</b><em>Code: KERST26</em></a>
+    <img class="mascotte" src="img/fase1.webp" alt="">
+  </header>
+
+  <main class="inhoud">
+    <section class="kaart">
+      <h2><span class="nr">1</span>Zo werkt ut</h2>
+      <ol class="stappen">
+        <li><span><b>Op je telefoon?</b> <a class="inlink" href="https://12pubs-denhaag.github.io/">Tik hier om de app te openen</a>. Op papier: scan de QR-code.</span></li>
+        <li><span>Tik op <b>Groep</b>, kies een gekke avatar of selfie en vul groepscode <b class="code">KERST26</b> in.</span></li>
+        <li><span>Kies een <b>pincode</b> van 4 cijfers en onthoud 'm. Nieuwe telefoon of browser leeg? Met naam en pin ben je zo weer terug.</span></li>
+        <li><span>Tot 19 december: elke dag een <b>quizvraag</b>, je <b>voorspelling</b> (+50) en laten weten of je erbij bent. De balk bovenin telt af.</span></li>
+        <li><span>Op de avond: in elke kroeg <b>afvinken</b>, bingo spelen en foto's maken. Een ooievaar hangt ze aan de <b>waslijn</b>. Achteraf maak je er een <b>video</b> van.</span></li>
+      </ol>
+    </section>
+
+    <section class="kaart geel">
+      <h2><span class="nr">2</span>Zo pak je punten</h2>
+      <table class="punten">
+        <tr><td>🍺</td><td>Kroeg afgevinkt<small>Alleen als je er echt een pilsie dronk</small></td><td class="p">+100</td></tr>
+        <tr><td>⭐</td><td>Elke 3e kroeg<small>Bonus, en je stijgt een rang</small></td><td class="p">+250</td></tr>
+        <tr><td>📅</td><td>Quizvraag goed<small>Elke dag een nieuwe, 9 t/m 19 dec</small></td><td class="p">+50</td></tr>
+        <tr><td>🔮</td><td>Voorspelling invullen + raak<small>Invullen tot 19 dec 15.00 uur</small></td><td class="p">+50 / tot +350</td></tr>
+        <tr><td>🎯</td><td>Kroegbingo<small>Per volle rij, of een volle kaart</small></td><td class="p">+100 / +300</td></tr>
+        <tr><td>🍻</td><td>Kroeg beoordeeld<small>1 tot 5 biertjes en een opmerking</small></td><td class="p">+25</td></tr>
+      </table>
+    </section>
+
+    <section class="kaart route">
+      <h2><span class="nr">3</span>De kroegenlijn</h2>
+      <div class="lijn">
+        <div class="stop"><i>1</i><b>American Bar</b><span>15.00</span></div>
+        <div class="stop"><i>2</i><b>De Waag</b><span>15.35</span></div>
+        <div class="stop ster"><i>3</i><b>'t Hoekpandje</b><span>16.15</span></div>
+        <div class="stop"><i>4</i><b>Huppel de Pub</b><span>16.50</span></div>
+        <div class="stop"><i>5</i><b>Sixpence</b><span>17.25</span></div>
+        <div class="stop ster"><i>6</i><b>O'Casey's</b><span>18.15</span></div>
+        <div class="stop"><i>7</i><b>Café Landman</b><span>19.00</span></div>
+        <div class="stop"><i>8</i><b>Café De Stad</b><span>19.45</span></div>
+        <div class="stop ster"><i>9</i><b>Vroeger Was Je Anders</b><span>20.30</span></div>
+        <div class="stop"><i>10</i><b>Café Duijnstee</b><span>21.05</span></div>
+        <div class="stop"><i>11</i><b>Café de Vink</b><span>21.45</span></div>
+        <div class="stop ster"><i>12</i><b>Café Happy End</b><span>22.30</span></div>
+      </div>
+      <p class="route-noot"><b>Gele halte</b> = overstap op een nieuwe rang. Te laat? Geen paniek: je kunt altijd later instappen, de site zegt waar de groep zit.</p>
+    </section>
+
+    <section class="kaart">
+      <h2><span class="nr">4</span>Huisregels</h2>
+      <ul class="regels">
+        <li><span>🎅</span><span><b>Foute kersttrui verplicht.</b> Hoe fouter, hoe beter. Lampjes tellen dubbel in de foto's.</span></li>
+        <li><span>🤝</span><span><b>Eerlijk afvinken.</b> Niet in de kroeg geweest? Dan ook geen vinkje, jôh.</span></li>
+        <li><span>📸</span><span><b>Foto's mag iedereen zien</b> die in de groep zit. Alleen jij kunt die van jou weer weghalen.</span></li>
+        <li><span>🚋</span><span><b>Ken je grens.</b> Water tussendoor is geen schande, de laatste tram missen wel.</span></li>
+      </ul>
+    </section>
+
+    <section class="kaart geel">
+      <h2><span class="nr">5</span>Volgend jaar beter</h2>
+      <ul class="regels">
+        <li><span>🍻</span><span>Geef elke kroeg <b>1 tot 5 biertjes</b> en een opmerking, bij <b>Groep</b> onder Mijn oordelen.</span></li>
+        <li><span>📊</span><span>Het <b>gemiddelde</b> aantal biertjes bepaalt de kroegranking.</span></li>
+        <li><span>👋</span><span>De <b>2 laagste kroegen</b> vallen volgend jaar uit de route.</span></li>
+      </ul>
+      <div class="degradatie">⬇️ Degradatiestreep ⬇️</div>
+    </section>
+  </main>
+
+  <footer class="voet">
+    <b>Tot zâhterdag! 🍺</b>
+    <a class="link" href="https://12pubs-denhaag.github.io/">👉 Tik hier en doe mee</a>
+  </footer>
+</div>
+</body>
+</html>
