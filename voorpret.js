@@ -201,29 +201,30 @@ function zetStip(){
 function renderKalender(){
   const q = extraVan(G.ik).quiz || {}, nu = vandaag();
   const goed = QUIZ.filter(x => q[x.dag] === x.g).length, gedaan = QUIZ.filter(x => q[x.dag] !== undefined).length;
-  if (openDag === null){ const vrij = QUIZ.find(x => x.dag <= nu && q[x.dag] === undefined); openDag = vrij ? vrij.dag : null; }
+  if (openDag === null){ const vrij = QUIZ.find(x => x.dag === nu && q[x.dag] === undefined); openDag = vrij ? vrij.dag : null; }
   const deur = x => {
     const dicht = x.dag > nu, ant = q[x.dag];
-    const st = dicht ? 'dicht' : ant === undefined ? 'open' : ant === x.g ? 'goed' : 'fout';
+    const st = dicht ? 'dicht' : ant === undefined ? (x.dag === nu ? 'open' : 'verlopen') : ant === x.g ? 'goed' : 'fout';
     return `<button class="deur ${st}${openDag===x.dag?' actief':''}" data-dag="${x.dag}" ${dicht?'disabled':''} aria-label="${x.dag} december${dicht?', nog dicht':''}">
-      <b>${x.dag}</b><span>${dicht ? '🔒' : st==='open' ? '🎁' : st==='goed' ? '✅' : '❌'}</span></button>`;
+      <b>${x.dag}</b><span>${dicht ? '🔒' : st==='open' ? '🎁' : st==='verlopen' ? '⌛' : st==='goed' ? '✅' : '❌'}</span></button>`;
   };
   let vraag = '';
   const x = QUIZ.find(x => x.dag === openDag);
   if (x){
-    const ant = q[x.dag];
+    const ant = q[x.dag], weg = ant === undefined && x.dag !== nu;
     vraag = `<div class="vraag"><div class="kicker">${x.dag} december</div><h3>${esc(x.v)}</h3>
       <div class="opties">${x.o.map((o,i) => {
-        const cls = ant === undefined ? '' : i === x.g ? 'goed' : i === ant ? 'fout' : 'uit';
-        return `<button data-i="${i}" class="${cls}" ${ant!==undefined?'disabled':''}>${esc(o)}</button>`; }).join('')}</div>
-      ${ant !== undefined ? `<p class="uitleg">${ant === x.g ? '🎉 Goed! +50 punten.' : 'Helaas.'} ${esc(x.u)}</p>` : '<p class="klein">Eén poging. Goed antwoord = +50 punten.</p>'}</div>`;
+        const cls = weg ? (i === x.g ? 'goed' : 'uit') : ant === undefined ? '' : i === x.g ? 'goed' : i === ant ? 'fout' : 'uit';
+        return `<button data-i="${i}" class="${cls}" ${ant!==undefined||weg?'disabled':''}>${esc(o)}</button>`; }).join('')}</div>
+      ${weg ? `<p class="uitleg">⌛ Gemist: deze dag is voorbij. ${esc(x.u)}</p>` : ant !== undefined ? `<p class="uitleg">${ant === x.g ? '🎉 Goed! +50 punten.' : 'Helaas.'} ${esc(x.u)}</p>` : '<p class="klein">Eén poging, alleen vandaag. Goed antwoord = +50 punten.</p>'}</div>`;
   }
-  $v('vpInhoud').innerHTML = `<p class="klein">Elke dag gaat er een vakje open met een vraag over de kroegen of Den Haag. Gemiste dagen kun je inhalen. Score: <b>${goed} van ${gedaan}</b> goed.</p>
+  $v('vpInhoud').innerHTML = `<p class="klein">Elke dag gaat er een vakje open met een vraag over de kroegen of Den Haag. Je kunt alleen de vraag van vandaag beantwoorden, gemist is gemist. Score: <b>${goed} van ${gedaan}</b> goed.</p>
     <div class="deuren">${QUIZ.map(deur).join('')}</div>${vraag}`;
   $v('vpInhoud').querySelectorAll('.deur').forEach(b => b.onclick = () => { openDag = Number(b.dataset.dag); renderKalender(); });
   $v('vpInhoud').querySelectorAll('.opties button:not([disabled])').forEach(b => b.onclick = async () => {
     // meteen alles op slot, zodat dubbel tikken niet kan
     $v('vpInhoud').querySelectorAll('.opties button').forEach(k => k.disabled = true);
+    if (x.dag !== vandaag()){ toast('Te laat: deze vraag is verlopen. ⌛'); return renderKalender(); }
     if ((extraVan(G.ik).quiz || {})[x.dag] !== undefined) return renderKalender();
     // al beantwoord op een ander toestel? Dan telt dat antwoord
     const { data } = await G.sb.from('deelnemers').select('extra').eq('id', G.ik.id).single();
@@ -248,7 +249,7 @@ async function laadVoorspellingen(){
 /* ---------- openstaande acties per persoon ---------- */
 function openActies(l){
   const e = extraVan(l), q = e.quiz || {}, nu = vandaag(), uit = [];
-  const quizOpen = QUIZ.filter(x => x.dag <= nu && q[x.dag] === undefined).length;
+  const quizOpen = QUIZ.filter(x => x.dag === nu && q[x.dag] === undefined).length;
   if (quizOpen && !naAfloop()) uit.push({ ico:'📅', tekst:`${quizOpen} ${quizOpen === 1 ? 'quizvraag' : 'quizvragen'} open`, tab:'kalender' });
   if (voorStart() && !e.voorspeld) uit.push({ ico:'🔮', tekst:'Voorspelling invullen (+50)', tab:'voorspel' });
   if (!(e.erbij || {}).status && voorStart()) uit.push({ ico:'🙋', tekst:'Doorgeven of je erbij bent', tab:'erbij' });
